@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import structlog
-from fastapi import FastAPI, Request, status
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from starlette.exceptions import HTTPException as StarletteHTTPException
+
+if TYPE_CHECKING:
+    # Only needed for type checking / when actually registering handlers on a
+    # running app. Kept out of the module-level import so that lightweight
+    # scripts (e.g. scripts/check_number_validator.py) can import the error
+    # types below — NumberMismatchError, AppError, etc. — without requiring
+    # FastAPI to be installed.
+    from fastapi import FastAPI, Request
+    from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = structlog.get_logger(__name__)
 
@@ -92,6 +99,10 @@ class NumberMismatchError(AppError):
 # ---------------------------------------------------------------------------
 def register_exception_handlers(app: FastAPI) -> None:
     """Attach all RFC 9457 exception handlers to the FastAPI app."""
+    from fastapi import status
+    from fastapi.exceptions import RequestValidationError
+    from fastapi.responses import JSONResponse
+    from starlette.exceptions import HTTPException as StarletteHTTPException
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
